@@ -1,0 +1,81 @@
+@startuml
+!theme plain
+title HR System - Detailed Model Relationships
+
+package "Models" {
+  class Employee {
+    - id: integer
+    - name: string
+    - position: string
+    - created_at: datetime
+    - updated_at: datetime
+    + all_subordinates(): array
+  }
+  
+  class Group {
+    - id: integer
+    - name: string
+    - description: string
+    - created_at: datetime
+    - updated_at: datetime
+    + all_subordinates(): array
+  }
+  
+  class GroupMembership {
+    - id: integer
+    - employee_id: integer
+    - group_id: integer
+    - role: string
+    - created_at: datetime
+    - updated_at: datetime
+  }
+  
+  class ReportingRelationship {
+    - id: integer
+    - subordinate_id: integer
+    - supervisor_type: string
+    - supervisor_id: integer
+    - connection_type: string
+    - created_at: datetime
+    - updated_at: datetime
+  }
+}
+
+package "Concerns" {
+  class Supervisorable {
+    + all_subordinates(): array
+  }
+}
+
+' Relationships
+Employee --|> Supervisorable : includes
+Group --|> Supervisorable : includes
+
+Employee ||--o{ ReportingRelationship : "reporting_relationships_as_subordinate (has_many)"
+ReportingRelationship }o--|| Employee : "subordinate (belongs_to)"
+
+Group ||--o{ ReportingRelationship : "reporting_relationships_as_supervisor (has_many as:supervisor)"
+ReportingRelationship }o--|| Group : "supervisor (belongs_to polymorphic)"
+
+Employee ||--o{ GroupMembership : "group_memberships (has_many)"
+GroupMembership }o--|| Employee : "employee (belongs_to)"
+
+Group ||--o{ GroupMembership : "group_memberships (has_many)"
+GroupMembership }o--|| Group : "group (belongs_to)"
+
+note bottom of Employee
+  Employees can supervise other employees
+  and groups through reporting relationships
+end note
+
+note bottom of Group  
+  Groups can supervise employees
+  through reporting relationships
+end note
+
+note bottom of ReportingRelationship
+  Polymorphic relationship allows
+  employees and groups to supervise
+end note
+
+@enduml

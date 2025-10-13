@@ -54,4 +54,10 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+  
+  # Generate entity-relationship diagrams
+  gem "rails-erd"
+  
+  # Alternative tool for model diagrams
+  gem "railroady"
 end

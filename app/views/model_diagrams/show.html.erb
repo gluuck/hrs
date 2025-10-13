@@ -1,0 +1,159 @@
+<div class="container mx-auto px-4 py-8">
+  <h1 class="text-3xl font-bold mb-6 text-gray-800">HR System Organizational Structure Diagram</h1>
+  
+  <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <p class="text-gray-600 mb-4">
+      This page displays the organizational structure diagram for the HR system, dynamically generated from the seed data.
+    </p>
+    
+    <div class="mb-4">
+      <h3 class="font-semibold text-gray-800 mb-2">Diagram Description:</h3>
+      <ul class="text-gray-600 text-sm space-y-1">
+        <li><span class="font-semibold">Organizational Structure Diagram:</span> Shows the hierarchical relationships between employees and groups based on seed data</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Section to display seed data -->
+  <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <h2 class="text-2xl font-semibold mb-4 text-gray-800">Seed Data</h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <!-- Employees -->
+      <div class="bg-blue-50 p-4 rounded-lg">
+        <h3 class="text-lg font-semibold mb-2 text-blue-700">Employees (<%=@employees.count%>)</h3>
+        <ul class="space-y-1">
+          <% @employees.each do |employee| %>
+            <li class="text-sm truncate" title="<%=employee.name%> - <%=employee.position%>">
+              <span class="font-medium"><%=employee.name%></span><br>
+              <span class="text-xs text-gray-600"><%=employee.position%></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      
+      <!-- Groups -->
+      <div class="bg-green-50 p-4 rounded-lg">
+        <h3 class="text-lg font-semibold mb-2 text-green-700">Groups (<%=@groups.count%>)</h3>
+        <ul class="space-y-1">
+          <% @groups.each do |group| %>
+            <li class="text-sm truncate" title="<%=group.name%> - <%=group.description%>">
+              <span class="font-medium"><%=group.name%></span><br>
+              <span class="text-xs text-gray-600"><%=group.description%></span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      
+      <!-- Reporting Relationships -->
+      <div class="bg-yellow-50 p-4 rounded-lg">
+        <h3 class="text-lg font-semibold mb-2 text-yellow-700">Reporting Relationships (<%=@relationships.count%>)</h3>
+        <ul class="space-y-1 max-h-40 overflow-y-auto">
+          <% @relationships.each do |rel| %>
+            <li class="text-xs truncate" title="<%= "#{rel.subordinate.name} -> #{rel.supervisor_type == 'Employee' ? rel.supervisor.name : rel.supervisor.name}" %>">
+              <span class="font-medium"><%=rel.subordinate.name%></span> 
+              <% if rel.supervisor_type == 'Employee' %>
+                → <%=rel.supervisor.name%>
+              <% else %>
+                → <%=rel.supervisor.name%>
+              <% end %>
+              <span class="text-xs text-gray-600">(<%=rel.connection_type%>)</span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      
+      <!-- Group Memberships -->
+      <div class="bg-purple-50 p-4 rounded-lg">
+        <h3 class="text-lg font-semibold mb-2 text-purple-700">Group Memberships (<%=@group_memberships.count%>)</h3>
+        <ul class="space-y-1 max-h-40 overflow-y-auto">
+          <% @group_memberships.each do |membership| %>
+            <li class="text-xs truncate" title="<%= "#{membership.employee.name} in #{membership.group.name}" %>">
+              <span class="font-medium"><%=membership.employee.name%></span> → <%=membership.group.name%>
+              <span class="text-xs text-gray-600">(<%=membership.role%>)</span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diagram Controls and Container -->
+  <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-semibold text-gray-800">Organizational Structure Diagram</h2>
+      <div class="flex space-x-2">
+        <button id="zoomIn" class="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Zoom In</button>
+        <button id="zoomOut" class="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600">Zoom Out</button>
+        <button id="resetZoom" class="px-3 py-1 bg-gray-500 text-white rounded hover:bg-gray-600">Reset Zoom</button>
+      </div>
+    </div>
+    
+    <div id="graph-container" class="bg-white rounded-lg shadow-md p-4 border border-gray-200" style="height: 600px; overflow: auto;">
+      <div id="graph" class="w-full h-full"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/viz.js@2.1.2/viz.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/viz.js@2.1.2/full.render.js"></script>
+<script type="text/javascript">
+  function changeDiagram(diagramType) {
+    // This function is no longer needed as there's only one diagram type
+    // window.location.href = '/model_diagram?type=' + diagramType;
+  }
+  
+  document.addEventListener("DOMContentLoaded", function() {
+    // Безопасно получаем DOT контент из контроллера как JSON
+    var dotContent = <%=@dot_content_json.html_safe%>;
+    
+    var viz = new Viz();
+    viz.renderSVGElement(dotContent)
+      .then(function(element) {
+        var container = document.getElementById("graph");
+        while (container.firstChild) {
+          container.removeChild(container.firstChild);
+        }
+        container.appendChild(element);
+        
+        var svg = element.querySelector("svg");
+        if (svg) {
+          svg.setAttribute("width", "100%");
+          svg.setAttribute("height", "100%");
+          svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        }
+      })
+      .catch(function(error) {
+        console.error(error);
+        document.getElementById("graph").innerHTML = '<p class="text-red-500">Error rendering diagram: ' + error.message + '</p>';
+      });
+      
+    document.getElementById("zoomIn").addEventListener("click", function() {
+      var container = document.getElementById("graph-container");
+      var currentScale = 1;
+      if (container.style.transform && container.style.transform.includes("scale")) {
+        var match = container.style.transform.match(/scale\(([^)]+)\)/);
+        if (match) currentScale = parseFloat(match[1]);
+      }
+      var newScale = currentScale * 1.2;
+      container.style.transform = "scale(" + newScale + ")";
+      container.style.transformOrigin = "0 0";
+    });
+
+    document.getElementById("zoomOut").addEventListener("click", function() {
+      var container = document.getElementById("graph-container");
+      var currentScale = 1;
+      if (container.style.transform && container.style.transform.includes("scale")) {
+        var match = container.style.transform.match(/scale\(([^)]+)\)/);
+        if (match) currentScale = parseFloat(match[1]);
+      }
+      var newScale = currentScale / 1.2;
+      container.style.transform = "scale(" + newScale + ")";
+      container.style.transformOrigin = "0 0";
+    });
+
+    document.getElementById("resetZoom").addEventListener("click", function() {
+      document.getElementById("graph-container").style.transform = "scale(1)";
+    });
+  });
+</script>
